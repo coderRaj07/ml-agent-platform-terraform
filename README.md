@@ -4,6 +4,9 @@ Self-service infrastructure for ML teams and production AI agents. Teams onboard
 Every change passes **seven layers of automated guardrails**, so it is safe to accept infrastructure PRs
 from anyone, including AI coding agents.
 
+> **New to Terraform?** Start with the interactive guide, which teaches Terraform from zero using this project:
+> **https://coderraj07.github.io/ml-agent-platform-terraform/**
+
 ```
 make up && make e2e      # deploy the whole platform to a local AWS emulator and verify it — free, no AWS account
 ```

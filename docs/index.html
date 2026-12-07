@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn Terraform from a Real Platform</title>
+<meta name="description" content="A zero-to-hero Terraform guide built around a real, production-grade ML and AI-agent platform on AWS. No prior Terraform knowledge needed.">
+<style>
+:root {
+  --bg: #fbfaf7; --surface: #ffffff; --surface-2: #f3f1ec; --text: #1d1f23; --muted: #5d6470;
+  --border: #e3e0d8; --accent: #4f46e5; --accent-soft: #eef0ff; --ok: #15803d; --ok-soft: #e8f6ec;
+  --bad: #b42318; --bad-soft: #fdecea; --warn: #a15c07; --warn-soft: #fff4e0;
+  --code-bg: #1f2330; --code-text: #e6e8ef; --c-key: #c4a7ff; --c-str: #9fe0a7; --c-com: #8a93a8; --c-num: #ffc285;
+  --shadow: 0 1px 2px rgba(20,20,40,.06), 0 4px 16px rgba(20,20,40,.05);
+  --radius: 12px; --sidebar: 270px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #14161b; --surface: #1b1e25; --surface-2: #232733; --text: #e8eaf0; --muted: #a1a8b8;
+    --border: #2e3340; --accent: #8b85ff; --accent-soft: #262947; --ok: #4ade80; --ok-soft: #16301f;
+    --bad: #ff7a6e; --bad-soft: #3a1d1b; --warn: #fbbf5a; --warn-soft: #3a2b12; --code-bg: #0f1117;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #14161b; --surface: #1b1e25; --surface-2: #232733; --text: #e8eaf0; --muted: #a1a8b8;
+  --border: #2e3340; --accent: #8b85ff; --accent-soft: #262947; --ok: #4ade80; --ok-soft: #16301f;
+  --bad: #ff7a6e; --bad-soft: #3a1d1b; --warn: #fbbf5a; --warn-soft: #3a2b12; --code-bg: #0f1117;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+a { color: var(--accent); }
+code, pre, kbd { font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace; }
+:not(pre) > code { background: var(--surface-2); border: 1px solid var(--border); padding: .05em .35em; border-radius: 5px; font-size: .86em; }
+
+/* Layout */
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.topbar .brand { font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbar .spacer { flex: 1; }
+.progress { position: absolute; left: 0; bottom: -1px; height: 3px; background: var(--accent); width: 0; transition: width .1s; }
+.btn { appearance: none; white-space: nowrap; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 14px; padding: 7px 12px; border-radius: 8px; cursor: pointer; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+#menuBtn { display: none; }
+.layout { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); max-width: 1240px; margin: 0 auto; }
+nav.toc { position: sticky; top: 56px; height: calc(100vh - 56px); overflow-y: auto; padding: 24px 12px 40px 16px; border-right: 1px solid var(--border); font-size: 14.5px; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+nav.toc li a { display: flex; gap: 8px; padding: 6px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; }
+nav.toc li a::before { counter-increment: s; content: counter(s); font-variant-numeric: tabular-nums; min-width: 1.4em; color: var(--muted); opacity: .7; }
+nav.toc li a:hover { background: var(--surface-2); color: var(--text); }
+nav.toc li a.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+nav.toc .toc-title { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 10px 10px; }
+main { padding: 32px 40px 120px; min-width: 0; }
+section { max-width: 780px; margin: 0 auto 72px; }
+h1 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.15; letter-spacing: -.025em; margin: .2em 0 .35em; }
+h2 { font-size: 1.75rem; letter-spacing: -.015em; line-height: 1.25; margin: 0 0 .5em; }
+h2 .num { color: var(--accent); margin-right: .35em; }
+h3 { font-size: 1.15rem; margin: 1.8em 0 .4em; }
+p { margin: .7em 0; }
+.lead { font-size: 1.2rem; color: var(--muted); }
+.kicker { color: var(--accent); font-weight: 600; font-size: 14px; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Components */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+.grid { display: grid; gap: 14px; }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.callout { border-left: 4px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 10px 10px 0; margin: 1.2em 0; }
+.callout.analogy { border-color: #d97706; background: var(--warn-soft); }
+.callout.analogy::before { content: "Analogy  "; font-weight: 700; color: var(--warn); }
+.callout.key::before { content: "Key idea  "; font-weight: 700; color: var(--accent); }
+.callout.repo::before { content: "In this repo  "; font-weight: 700; color: var(--ok); }
+.callout.repo { border-color: var(--ok); background: var(--ok-soft); }
+.pill { display: inline-block; font-size: 12.5px; padding: 2px 9px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); }
+.stat { font-size: 1.9rem; font-weight: 700; letter-spacing: -.02em; }
+.stat-label { color: var(--muted); font-size: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 1em 0; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+
+/* Code */
+.code { position: relative; margin: 1em 0; }
+.code .label { position: absolute; top: 0; left: 0; font-size: 12px; color: var(--c-com); padding: 6px 12px; font-family: inherit; }
+.code .label a { color: var(--c-com); }
+.code pre { margin: 0; background: var(--code-bg); color: var(--code-text); border-radius: 10px; padding: 34px 16px 14px; overflow-x: auto; font-size: 14px; line-height: 1.55; }
+.code .copy { position: absolute; top: 5px; right: 6px; font-size: 12px; padding: 3px 8px; background: transparent; color: var(--c-com); border-color: #3a4052; }
+.tk-k { color: var(--c-key); } .tk-s { color: var(--c-str); } .tk-c { color: var(--c-com); font-style: italic; } .tk-n { color: var(--c-num); }
+.term { background: var(--code-bg); color: var(--code-text); border-radius: 10px; padding: 14px 16px; font: 13.5px/1.6 "JetBrains Mono", Menlo, monospace; min-height: 160px; white-space: pre-wrap; overflow-x: auto; }
+.term .p { color: var(--c-str); } .term .add { color: #86efac; } .term .chg { color: #fcd34d; } .term .del { color: #fca5a5; } .term .dim { color: var(--c-com); }
+
+/* Diagrams */
+.flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 1em 0; }
+.flow .node { flex: 1 1 140px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; text-align: center; font-size: 14.5px; box-shadow: var(--shadow); }
+.flow .node b { display: block; }
+.flow .node small { color: var(--muted); }
+.flow .arrow { align-self: center; color: var(--muted); font-size: 20px; }
+.triad { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: stretch; }
+.triad .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 14px; }
+.triad .box h4 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.triad .link { align-self: center; color: var(--muted); }
+.kv { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13px; }
+.kv .hot { background: var(--warn-soft); color: var(--warn); border-radius: 4px; padding: 0 3px; }
+.layers { counter-reset: l; display: grid; gap: 8px; }
+.layer { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.layer::before { counter-increment: l; content: counter(l); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; }
+.layer b { display: block; }
+.layer span { color: var(--muted); font-size: 14.5px; }
+.tree { font: 13.5px/1.7 "JetBrains Mono", Menlo, monospace; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; overflow-x: auto; white-space: pre; }
+.tree .c { color: var(--muted); }
+
+/* Widgets */
+.widget { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; margin: 1.4em 0; box-shadow: var(--shadow); }
+.widget-title { font-weight: 700; margin-bottom: 4px; }
+.widget-sub { color: var(--muted); font-size: 14.5px; margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+label { font-size: 14px; color: var(--muted); display: block; margin-bottom: 4px; }
+input[type=text], input[type=number], select { font: inherit; font-size: 15px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); width: 100%; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--text); }
+.result { border-radius: 10px; padding: 12px 14px; margin-top: 12px; font-size: 14.5px; }
+.result.ok { background: var(--ok-soft); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); }
+.result.bad { background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 40%, transparent); }
+.result.warn { background: var(--warn-soft); border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.result .mono { font-family: "JetBrains Mono", Menlo, monospace; font-size: 13px; white-space: pre-wrap; word-break: break-word; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chip { border: 1px solid var(--border); background: var(--bg); color: var(--text); border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.res-list { margin: 8px 0 0; padding-left: 18px; font-size: 14.5px; }
+.res-list code { font-size: 12.5px; }
+.quiz-q { border-top: 1px solid var(--border); padding: 14px 0; }
+.quiz-q:first-child { border-top: 0; }
+.quiz-q .opts { display: grid; gap: 6px; margin-top: 8px; }
+.quiz-q button { text-align: left; }
+.quiz-q button.right { border-color: var(--ok); background: var(--ok-soft); }
+.quiz-q button.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.quiz-q .why { font-size: 14.5px; color: var(--muted); margin-top: 6px; display: none; }
+.gloss { display: grid; gap: 8px; margin-top: 10px; }
+.gloss div { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+.gloss dt { font-weight: 700; } .gloss dd { margin: 2px 0 0; color: var(--muted); font-size: 15px; }
+.steps { counter-reset: st; list-style: none; padding: 0; }
+.steps > li { position: relative; padding-left: 44px; margin-bottom: 18px; }
+.steps > li::before { counter-increment: st; content: counter(st); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+footer { text-align: center; color: var(--muted); font-size: 14px; padding: 40px 16px; border-top: 1px solid var(--border); }
+
+@media (max-width: 920px) {
+  .layout { grid-template-columns: 1fr; }
+  nav.toc { position: fixed; top: 56px; left: 0; width: min(300px, 85vw); background: var(--bg); z-index: 15; transform: translateX(-100%); transition: transform .2s; box-shadow: var(--shadow); }
+  nav.toc.open { transform: none; }
+  #menuBtn { display: inline-block; }
+  main { padding: 24px 16px 100px; }
+  .triad { grid-template-columns: 1fr; }
+  .triad .link { transform: rotate(90deg); justify-self: center; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <button class="btn" id="menuBtn" aria-label="Open contents">☰</button>
+  <div class="brand">Learn Terraform from a Real Platform</div>
+  <div class="spacer"></div>
+  <a class="btn" href="https://github.com/coderRaj07/ml-agent-platform-terraform">View code</a>
+  <button class="btn" id="themeBtn" aria-label="Toggle dark mode">◐</button>
+  <div class="progress" id="progress"></div>
+</header>
+
+<div class="layout">
+<nav class="toc" id="toc">
+  <div class="toc-title">Contents</div>
+  <ol>
+    <li><a href="#start">Start here</a></li>
+    <li><a href="#problem">The problem</a></li>
+    <li><a href="#what">What Terraform is</a></li>
+    <li><a href="#blocks">The 5 building blocks</a></li>
+    <li><a href="#workflow">init → plan → apply</a></li>
+    <li><a href="#state">State, locking & drift</a></li>
+    <li><a href="#modules">Modules</a></li>
+    <li><a href="#foreach">for_each & self-service</a></li>
+    <li><a href="#envs">Environments</a></li>
+    <li><a href="#security">Security, in plain words</a></li>
+    <li><a href="#guardrails">Guardrails & policy as code</a></li>
+    <li><a href="#testing">Testing infrastructure</a></li>
+    <li><a href="#cicd">CI/CD</a></li>
+    <li><a href="#tryit">Try it yourself</a></li>
+    <li><a href="#quiz">Quiz</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- ───────────────────────────── 1. START ───────────────────────────── -->
+<section id="start">
+  <div class="kicker">A hands-on guide · no Terraform experience needed</div>
+  <h1>Learn Terraform by reading a real, production-grade platform</h1>
+  <p class="lead">Most tutorials create one storage bucket and stop. This guide teaches you Terraform from zero, using a complete project: a self-service platform for machine-learning teams and AI agents on AWS, with security guardrails, tests and a deployment pipeline.</p>
+  <div class="grid three" style="margin:1.6em 0">
+    <div class="card"><div class="stat">16</div><div class="stat-label">short chapters, in order</div></div>
+    <div class="card"><div class="stat">6</div><div class="stat-label">interactive playgrounds</div></div>
+    <div class="card"><div class="stat">0 $</div><div class="stat-label">to run it, on your laptop</div></div>
+  </div>
+  <h3>How to use this guide</h3>
+  <ul>
+    <li><b>Read in order.</b> Each chapter builds on the previous one. About 60–90 minutes in total.</li>
+    <li><b>Play with the widgets.</b> They simulate what Terraform does, so you can learn without installing anything.</li>
+    <li><b>Follow the green "In this repo" boxes</b> to see the real code on GitHub.</li>
+    <li><b>Then run it for real</b> in <a href="#tryit">Try it yourself</a>. It runs against a free AWS emulator, with no AWS account or credit card.</li>
+  </ul>
+  <p>You only need to know what a file and a terminal are. You don't need to know AWS: every AWS service is explained the first time it appears.</p>
+</section>
+
+<!-- ───────────────────────────── 2. PROBLEM ───────────────────────────── -->
+<section id="problem">
+  <h2><span class="num">2</span>The problem this project solves</h2>
+  <p>Imagine a media company, <b>Acme Media</b> (fictional). It has machine-learning teams that train recommendation and search models, and a customer-support <b>AI agent</b> running in production. All of it runs on AWS (Amazon Web Services), which rents out computers, storage and databases over the internet.</p>
+  <p>Until now, engineers built everything by <b>clicking around in the AWS website</b> (the "console"). That causes real problems:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Problem</th><th>What goes wrong</th></tr>
+    <tr><td>No record of what exists</td><td>Nobody knows who changed what. Rebuilding an environment depends on one person's memory.</td></tr>
+    <tr><td>New teams wait days</td><td>Every new team files a ticket. To go faster, teams share one powerful login, so <b>any team can read any other team's data</b>.</td></tr>
+    <tr><td>Security mistakes repeat</td><td>Unencrypted storage, a near-public bucket, passwords for automation stored in plain text.</td></tr>
+    <tr><td>Surprise GPU bills</td><td>Someone leaves expensive GPU machines running all weekend, and nothing says which team owns them.</td></tr>
+    <tr><td>AI writes infrastructure changes now</td><td>AI coding assistants open change requests too. Safety can't depend on a tired reviewer spotting one bad line.</td></tr>
+  </table></div>
+  <div class="callout key">The fix is to describe the infrastructure <b>in code files</b>, review changes to those files like any other code, and let a tool build exactly what the files say. That approach is called <b>Infrastructure as Code (IaC)</b>, and <b>Terraform</b> is the most widely used IaC tool.</div>
+</section>
+
+<!-- ───────────────────────────── 3. WHAT ───────────────────────────── -->
+<section id="what">
+  <h2><span class="num">3</span>What Terraform is</h2>
+  <p>Terraform is a command-line program. You write text files ending in <code>.tf</code> that describe <b>what you want to exist</b>, such as "an encrypted storage bucket named X". Then you run Terraform, and it makes the real cloud match your files.</p>
+  <div class="callout analogy">Terraform is like a building <b>blueprint plus a contractor</b>. You draw the blueprint (the <code>.tf</code> files). The contractor first gives you a <b>quote</b> listing exactly what they will build, change or demolish (<code>terraform plan</code>). Only when you approve do they do the work (<code>terraform apply</code>). They also keep a <b>notebook</b> of everything they built (the <i>state</i>), so next time they know what's already there.</div>
+  <h3>Declarative: you say <i>what</i>, not <i>how</i></h3>
+  <p>You never write "first create the bucket, then if it worked, turn on encryption…". You write the end result, and Terraform works out the order and the steps. If you run it again and nothing changed, it does nothing. That property is called <b>idempotency</b>, and it's what makes Terraform safe to re-run.</p>
+  <h3>The language: HCL</h3>
+  <p>Terraform files use <b>HCL</b> (HashiCorp Configuration Language). It's made of <b>blocks</b>. A block has a type, usually one or two labels, and settings inside curly braces:</p>
+  <div class="code"><span class="label">anatomy of a block</span><pre data-lang="hcl">resource "aws_s3_bucket" "this" {   # block type, resource type, your name for it
+  bucket        = var.name           # argument = value
+  force_destroy = var.force_destroy
+  tags          = var.tags
+}</pre></div>
+  <p>Read it as: "I want a <b>resource</b> of type <code>aws_s3_bucket</code> (an AWS storage bucket). I'll refer to it as <code>this</code>, and its settings are…". <code>#</code> starts a comment.</p>
+</section>
+
+<!-- ───────────────────────────── 4. BLOCKS ───────────────────────────── -->
+<section id="blocks">
+  <h2><span class="num">4</span>The 5 building blocks</h2>
+  <p>Almost everything in Terraform is one of these five block types. Each example below is real code from this project.</p>
+
+  <h3>① Provider: the plugin that talks to a cloud</h3>
+  <p>Terraform itself knows nothing about AWS. A <b>provider</b> is a plugin that translates your blocks into AWS API calls. <code>terraform init</code> downloads it.</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/live/dev/providers.tf">live/dev/providers.tf</a></span><pre data-lang="hcl">provider "aws" {
+  region = var.region
+
+  # Applied to every taggable resource. Required by policy/terraform.rego.
+  default_tags {
+    tags = {
+      project     = var.project
+      environment = var.environment
+      managed_by  = "terraform"
+      cost_center = "platform"
+    }
+  }
+}</pre></div>
+  <p>The <code>default_tags</code> part puts labels ("tags") on everything this provider creates. Tags are how the finance team can tell which team owns which cost.</p>
+
+  <h3>② Resource: something to create and manage</h3>
+  <p>A <b>resource</b> is one real thing in the cloud. Here is how this project blocks all public access to a bucket:</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/modules/s3-secure-bucket/main.tf">modules/s3-secure-bucket/main.tf</a></span><pre data-lang="hcl">resource "aws_s3_bucket_public_access_block" "this" {
+  bucket                  = aws_s3_bucket.this.id   # ← reference to another resource
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}</pre></div>
+  <div class="callout key"><code>aws_s3_bucket.this.id</code> is a <b>reference</b>: "the id of the bucket I called <code>this</code>". References are how Terraform learns the <b>order</b>: it must create the bucket before it can block public access to it. You never write the order yourself.</div>
+
+  <h3>③ Variable: an input</h3>
+  <p><b>Variables</b> make code reusable: the same code with different values for dev and production. They can carry <b>validation rules</b>, the first line of defence against mistakes:</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/modules/s3-secure-bucket/variables.tf">modules/s3-secure-bucket/variables.tf</a></span><pre data-lang="hcl">variable "name" {
+  description = "Globally unique bucket name."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", var.name))
+    error_message = "Bucket name must be 3-63 chars of lowercase letters, digits, dots and hyphens."
+  }
+}</pre></div>
+
+  <h3>④ Output: a value to hand back</h3>
+  <p><b>Outputs</b> expose useful values after creation, like a bucket name, so humans or other code can use them.</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/modules/s3-secure-bucket/outputs.tf">modules/s3-secure-bucket/outputs.tf</a></span><pre data-lang="hcl">output "name" {
+  description = "Bucket name."
+  value       = aws_s3_bucket.this.bucket
+}</pre></div>
+
+  <h3>⑤ Data source: read something that already exists</h3>
+  <p>A <b>data source</b> looks something up without creating or managing it. Here, each environment finds a security policy that a different part of the project created:</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/live/dev/main.tf">live/dev/main.tf</a></span><pre data-lang="hcl">data "aws_iam_policy" "workload_boundary" {
+  name = "${var.project}-workload-boundary"   # "${...}" inserts a value into text
+}</pre></div>
+  <div class="callout repo">Each folder in <code>modules/</code> follows the same convention: <code>main.tf</code> (resources), <code>variables.tf</code> (inputs), <code>outputs.tf</code> (outputs). Terraform reads every <code>.tf</code> file in a folder as one unit, so the file names are only for humans.</div>
+</section>
+
+<!-- ───────────────────────────── 5. WORKFLOW ───────────────────────────── -->
+<section id="workflow">
+  <h2><span class="num">5</span>The workflow: init → plan → apply</h2>
+  <p>You'll type four commands over and over:</p>
+  <div class="flow">
+    <div class="node"><b>terraform init</b><small>download providers, connect to state storage</small></div><div class="arrow">→</div>
+    <div class="node"><b>terraform plan</b><small>show what would change — touches nothing</small></div><div class="arrow">→</div>
+    <div class="node"><b>terraform apply</b><small>make the changes</small></div><div class="arrow">→</div>
+    <div class="node"><b>terraform destroy</b><small>delete everything (careful!)</small></div>
+  </div>
+  <div class="widget" id="wf">
+    <div class="widget-title">Playground: run the workflow</div>
+    <div class="widget-sub">Click the commands in order. The output is shortened from a real run of this project's dev environment.</div>
+    <div class="row" style="margin-bottom:10px">
+      <button class="btn" data-cmd="init">terraform init</button>
+      <button class="btn" data-cmd="plan">terraform plan</button>
+      <button class="btn" data-cmd="apply">terraform apply</button>
+      <button class="btn" data-cmd="plan2">terraform plan (again)</button>
+      <button class="btn" data-cmd="destroy">terraform destroy</button>
+    </div>
+    <div class="term" id="wfTerm"><span class="dim">$ click a command above…</span></div>
+    <div class="result warn" id="wfNote" style="display:none"></div>
+  </div>
+  <p>The symbols in a plan are worth memorising:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Symbol</th><th>Meaning</th><th>Should you worry?</th></tr>
+    <tr><td><code>+</code></td><td>will be created</td><td>Usually fine</td></tr>
+    <tr><td><code>~</code></td><td>will be changed in place</td><td>Read what changes</td></tr>
+    <tr><td><code>-/+</code></td><td>will be <b>destroyed and re-created</b> (replaced)</td><td><b>Yes.</b> A replaced bucket loses its data</td></tr>
+    <tr><td><code>-</code></td><td>will be destroyed</td><td><b>Yes</b></td></tr>
+  </table></div>
+  <div class="callout key">Always read the plan before applying. In this project, the plan is posted automatically on every change request, and reviewers are told to read the <b>plan</b>, not just the code.</div>
+</section>
+
+<!-- ───────────────────────────── 6. STATE ───────────────────────────── -->
+<section id="state">
+  <h2><span class="num">6</span>State, locking & drift</h2>
+  <p>After an apply, Terraform writes a file called <b>state</b> (<code>terraform.tfstate</code>). It maps each block in your code to the real object it created, e.g. "<code>aws_s3_bucket.this</code> is the bucket <code>mlp-dev-datasets-…</code>". Without it, Terraform couldn't tell whether the bucket in your code already exists.</p>
+  <div class="triad">
+    <div class="box"><h4>Your code</h4>what you <b>want</b></div>
+    <div class="link">⇄</div>
+    <div class="box"><h4>State</h4>what Terraform <b>remembers</b> creating</div>
+    <div class="link">⇄</div>
+    <div class="box"><h4>Real cloud</h4>what <b>actually exists</b></div>
+  </div>
+  <p>Every <code>plan</code> compares all three and shows you the difference.</p>
+
+  <h3>Why state must not live on your laptop</h3>
+  <ul>
+    <li><b>Sharing:</b> teammates and the deployment pipeline need the same state.</li>
+    <li><b>Secrets:</b> state can contain sensitive values, so it must be encrypted and access-controlled.</li>
+    <li><b>Locking:</b> if two people apply at the same moment, the state gets corrupted. A <b>lock</b> makes the second person wait.</li>
+  </ul>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/live/backend.hcl">live/backend.hcl</a> (shared state settings)</span><pre data-lang="hcl">bucket       = "mlp-tfstate-000000000000"
+region       = "us-east-1"
+encrypt      = true
+use_lockfile = true # native S3 locking (Terraform >= 1.10) — no DynamoDB table</pre></div>
+  <div class="callout repo">State lives in an encrypted, versioned S3 bucket created once by <a href="https://github.com/coderRaj07/ml-agent-platform-terraform/tree/main/live/bootstrap"><code>live/bootstrap</code></a>. That bucket can't store its own state before it exists, so bootstrap is the one stack that starts with local state: the classic chicken-and-egg. "Versioned" means every old copy of the state is kept, so a bad write can be rolled back.</div>
+
+  <h3>Drift: when someone changes things by hand</h3>
+  <p>If someone edits a resource in the AWS console, reality no longer matches the code. That's called <b>drift</b>.</p>
+  <div class="widget" id="drift">
+    <div class="widget-title">Playground: cause drift and fix it</div>
+    <div class="widget-sub">Watch the three columns as you click through the story.</div>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn" data-d="apply">1. terraform apply</button>
+      <button class="btn" data-d="console">2. Someone edits in the console</button>
+      <button class="btn" data-d="plan">3. terraform plan</button>
+      <button class="btn" data-d="fix">4. terraform apply (fix)</button>
+      <button class="btn" data-d="reset">Reset</button>
+    </div>
+    <div class="triad">
+      <div class="box"><h4>Code (.tf)</h4><div class="kv" id="dCode"></div></div>
+      <div class="link">⇄</div>
+      <div class="box"><h4>State</h4><div class="kv" id="dState"></div></div>
+      <div class="link">⇄</div>
+      <div class="box"><h4>AWS (real)</h4><div class="kv" id="dReal"></div></div>
+    </div>
+    <div class="result" id="dMsg" style="display:none"></div>
+  </div>
+  <div class="callout repo">A <a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/.github/workflows/drift.yml">nightly job</a> runs <code>terraform plan -detailed-exitcode</code>. Exit code <code>0</code> means no changes; <code>2</code> means drift, and the job opens a GitHub issue automatically. The <a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/docs/runbooks/drift.md">drift runbook</a> explains what to do next.</div>
+</section>
+
+<!-- ───────────────────────────── 7. MODULES ───────────────────────────── -->
+<section id="modules">
+  <h2><span class="num">7</span>Modules: write it once, use it everywhere</h2>
+  <p>A <b>module</b> is just a folder of <code>.tf</code> files with inputs and outputs, like a function in programming. You call it with a <code>module</code> block:</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/modules/ml-platform/main.tf">modules/ml-platform/main.tf</a></span><pre data-lang="hcl">module "datasets" {
+  source = "../s3-secure-bucket"          # which folder (module) to use
+
+  name          = "${var.name_prefix}-datasets-${var.account_id}"
+  kms_key_arn   = var.kms_key_arn
+  force_destroy = var.force_destroy
+}
+
+# use one of its outputs elsewhere:
+#   module.datasets.arn</pre></div>
+  <div class="callout analogy">Modules are like <b>LEGO kits</b>. The <code>s3-secure-bucket</code> kit always comes with encryption, blocked public access and versioning built in. Nobody in the company can "forget" encryption, because the only way to get a bucket is from the kit.</div>
+  <p>This project has 7 modules. Click one to see what it does:</p>
+  <div class="chips" id="modChips"></div>
+  <div class="card" id="modInfo"></div>
+  <p style="margin-top:1em">They fit together like this. Each environment calls just one module, <code>platform</code>, which assembles the others:</p>
+  <div class="tree">live/dev  <span class="c">(also staging, prod)</span>
+└── module "platform"           <span class="c">one whole environment</span>
+    ├── module "kms"            <span class="c">→ kms-key: the encryption key</span>
+    ├── module "ml"             <span class="c">→ ml-platform</span>
+    │   ├── module "datasets"   <span class="c">→ s3-secure-bucket</span>
+    │   └── module "models"     <span class="c">→ s3-secure-bucket</span>
+    └── module "agents"         <span class="c">→ agent-platform</span>
+        └── module "docs"       <span class="c">→ s3-secure-bucket</span>
+
+live/global
+├── module "workload_boundary"  <span class="c">→ workload-boundary</span>
+└── module "github_ci"          <span class="c">→ github-oidc-ci</span></div>
+</section>
+
+<!-- ───────────────────────────── 8. FOR_EACH ───────────────────────────── -->
+<section id="foreach">
+  <h2><span class="num">8</span>for_each: one entry in a list becomes real infrastructure</h2>
+  <p>Often you need several similar things: one role per team, one secret per agent. Instead of copy-pasting, put <code>for_each</code> on a resource and give it a map. Terraform creates one copy per entry, and inside the block <code>each.key</code> is that entry's name.</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/modules/ml-platform/main.tf">modules/ml-platform/main.tf</a></span><pre data-lang="hcl">resource "aws_iam_role" "training" {
+  for_each = var.teams                                   # one role per team
+
+  name                 = "${var.name_prefix}-${each.key}-training"
+  permissions_boundary = var.permissions_boundary_arn
+  tags                 = local.team_tags[each.key]
+}</pre></div>
+  <div class="callout analogy"><code>for_each</code> is <b>mail merge</b>: one letter template plus a list of names gives one letter per person.</div>
+  <h3>Why for_each and not count?</h3>
+  <p>Terraform also has <code>count = 3</code>, which numbers copies 0, 1, 2. The catch: remove the <i>middle</i> item and every item after it shifts number, so Terraform destroys and recreates them. <code>for_each</code> identifies copies by <b>name</b>, so removing <code>"ads"</code> removes only <code>"ads"</code>. This project uses <code>count</code> only as an on/off switch (<code>count = var.enabled ? 1 : 0</code>).</p>
+
+  <h3>This is how self-service works</h3>
+  <p>To onboard a team, someone adds one entry to the <code>teams</code> map in <code>terraform.tfvars</code> (the file that holds variable values) and opens a change request. Try it:</p>
+  <div class="widget" id="onb">
+    <div class="widget-title">Playground: onboard a new ML team</div>
+    <div class="widget-sub">This mirrors the real validation rules and naming in <code>modules/ml-platform</code>.</div>
+    <div class="form-grid">
+      <div><label for="tName">Team name</label><input type="text" id="tName" value="fraud" autocomplete="off"></div>
+      <div><label for="tCc">Cost center</label><input type="text" id="tCc" value="cc-1003-fraud" autocomplete="off"></div>
+      <div><label for="tEnv">Environment</label><select id="tEnv"><option>dev</option><option>staging</option><option>prod</option></select></div>
+    </div>
+    <div class="form-grid">
+      <div class="check"><input type="checkbox" id="tGpu"> <label for="tGpu" style="margin:0;color:var(--text)">Needs GPU training</label></div>
+      <div><label for="tType">GPU instance type</label><select id="tType" disabled><option>g5.xlarge</option><option selected>g5.2xlarge</option><option>g6.xlarge</option><option>p5.48xlarge</option></select></div>
+      <div><label for="tMax">Max GPU nodes</label><input type="number" id="tMax" value="2" min="1" max="50" disabled></div>
+    </div>
+    <div class="code"><span class="label">live/<span id="tEnvL">dev</span>/terraform.tfvars — your change</span><pre id="tHcl"></pre></div>
+    <div id="tOut"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── 9. ENVS ───────────────────────────── -->
+<section id="envs">
+  <h2><span class="num">9</span>Environments: dev, staging, prod</h2>
+  <p>Companies run several copies of their systems: <b>dev</b> to experiment, <b>staging</b> to rehearse, <b>prod</b> for real customers. They must be built from the same code, or staging stops being a useful rehearsal.</p>
+  <div class="tree">live/
+├── backend.hcl         <span class="c">shared state settings</span>
+├── dev/      main.tf  terraform.tfvars   <span class="c">← only the .tfvars differ</span>
+├── staging/  main.tf  terraform.tfvars
+└── prod/     main.tf  terraform.tfvars</div>
+  <p>Every environment's <code>main.tf</code> calls the same <code>platform</code> module. Only the values differ:</p>
+  <div class="table-wrap"><table>
+    <tr><th>Setting</th><th>dev</th><th>staging</th><th>prod</th></tr>
+    <tr><td><code>force_destroy</code> (allow deleting full buckets)</td><td>true</td><td>false</td><td>false</td></tr>
+    <tr><td><code>enable_access_logs</code></td><td>false</td><td>true</td><td>true</td></tr>
+    <tr><td><code>log_retention_days</code></td><td>14</td><td>30</td><td>365</td></tr>
+    <tr><td><code>dataset_archive_days</code> (move to cheap storage)</td><td>30</td><td>60</td><td>90</td></tr>
+    <tr><td><code>kms_deletion_window_days</code></td><td>7</td><td>30</td><td>30</td></tr>
+  </table></div>
+  <div class="callout key">Terraform also has <b>workspaces</b> (one folder, several states), but the active workspace is invisible on your laptop, which makes it easy to change prod while thinking you're in dev. Separate folders make the environment obvious in every command and every code review. The reasoning is written up in <a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/docs/adr/0002-directory-per-environment.md">ADR 0002</a>.</div>
+</section>
+
+<!-- ───────────────────────────── 10. SECURITY ───────────────────────────── -->
+<section id="security">
+  <h2><span class="num">10</span>Security, in plain words</h2>
+  <p>A few AWS ideas appear everywhere in this project. Here is each one, without jargon:</p>
+  <div class="grid two">
+    <div class="card"><b>IAM role</b><p style="margin:.3em 0 0;color:var(--muted);font-size:15px">An identity a program uses, with a list of what it's allowed to do. Each team's training job gets its own role that can only touch <b>its own</b> folder of data.</p></div>
+    <div class="card"><b>KMS key</b><p style="margin:.3em 0 0;color:var(--muted);font-size:15px">An encryption key that never leaves AWS. Data is encrypted with it, and every use is logged. Like a lock box whose key stays at the bank.</p></div>
+    <div class="card"><b>Permissions boundary</b><p style="margin:.3em 0 0;color:var(--muted);font-size:15px">A <b>ceiling</b> on a role. Even if someone attaches "allow everything", the role still can't go above the ceiling. Like a company card with a hard limit, whoever approves the purchase.</p></div>
+    <div class="card"><b>OIDC (keyless login)</b><p style="margin:.3em 0 0;color:var(--muted);font-size:15px">The deployment pipeline gets a <b>one-hour visitor badge</b> instead of a permanent copied key. Nothing long-lived to steal.</p></div>
+    <div class="card"><b>Secrets Manager</b><p style="margin:.3em 0 0;color:var(--muted);font-size:15px">A safe for API keys. Terraform creates the empty safe; the secret value is put in separately, so it never appears in code or state.</p></div>
+    <div class="card"><b>Least privilege</b><p style="margin:.3em 0 0;color:var(--muted);font-size:15px">Give every identity the minimum it needs, and nothing more. The AI agent's role can call <b>one</b> model, read <b>its</b> documents, and nothing else.</p></div>
+  </div>
+  <h3>The cleverest trick in the project</h3>
+  <p>The deployment pipeline has to create roles for teams. But a program that can create roles could create an all-powerful role and use it: that's <b>privilege escalation</b>. The pipeline's permission says it may create a role <b>only if</b> that role carries the boundary:</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/modules/github-oidc-ci/main.tf">modules/github-oidc-ci/main.tf</a></span><pre data-lang="hcl">statement {
+  sid       = "CreateBoundedRolesOnly"
+  actions   = ["iam:CreateRole", "iam:PutRolePermissionsBoundary"]
+  resources = ["arn:aws:iam::${local.account_id}:role/${var.name_prefix}-${each.key}-*"]
+  condition {
+    test     = "StringEquals"
+    variable = "iam:PermissionsBoundary"
+    values   = [var.permissions_boundary_arn]   # only roles WITH the ceiling
+  }
+}</pre></div>
+  <p>So every role the pipeline can ever create is capped by the ceiling. The escalation path is closed.</p>
+</section>
+
+<!-- ───────────────────────────── 11. GUARDRAILS ───────────────────────────── -->
+<section id="guardrails">
+  <h2><span class="num">11</span>Guardrails & policy as code</h2>
+  <p>This project assumes mistakes <i>will</i> happen and catches them in seven layers, each earlier and cheaper than the next:</p>
+  <div class="layers">
+    <div class="layer"><div><b>Input validation</b><span><code>validation</code> blocks reject bad values before anything runs, e.g. more than 8 GPU machines.</span></div></div>
+    <div class="layer"><div><b>Module unit tests</b><span><code>terraform test</code> checks that modules still encrypt, isolate and cap.</span></div></div>
+    <div class="layer"><div><b>Static scanners</b><span>tflint and trivy read the code for known mistakes.</span></div></div>
+    <div class="layer"><div><b>Policy on the plan</b><span>Rules check what the plan will <i>actually do</i>, such as "deletes a production bucket".</span></div></div>
+    <div class="layer"><div><b>Human review</b><span>The plan is posted on the change request; an owner approves.</span></div></div>
+    <div class="layer"><div><b>Deployment approval</b><span>Staging and prod need a second click from a reviewer.</span></div></div>
+    <div class="layer"><div><b>Runtime ceiling</b><span>The permissions boundary still limits roles inside AWS.</span></div></div>
+  </div>
+  <h3>Policy as code</h3>
+  <p>Terraform can save a plan as JSON. A tool called <b>OPA/Conftest</b> runs rules written in a small language, <b>Rego</b>, against that JSON. If any <code>deny</code> rule matches, the pipeline fails. For example:</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/policy/terraform.rego">policy/terraform.rego</a></span><pre data-lang="rego"># A plan may never destroy (or replace) a production data store.
+deny contains msg if {
+	some rc in input.resource_changes
+	rc.type in stateful_types
+	deleting(rc)
+	rc.change.before.tags_all.environment == "prod"
+	msg := sprintf("%s: plan destroys a production data store", [rc.address])
+}</pre></div>
+  <div class="widget" id="pol">
+    <div class="widget-title">Playground: try to sneak a bad change through</div>
+    <div class="widget-sub">Pick a change. The messages are copied from real runs of this project's checks.</div>
+    <div class="chips" id="polChips"></div>
+    <div id="polOut"></div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── 12. TESTING ───────────────────────────── -->
+<section id="testing">
+  <h2><span class="num">12</span>Testing infrastructure</h2>
+  <p>Yes, infrastructure code can be tested. This project uses two kinds of test.</p>
+  <h3>Unit tests with fake AWS: <code>terraform test</code></h3>
+  <p>A <code>mock_provider</code> pretends to be AWS, so tests run in seconds, offline, for free. A test plans the module and asserts facts about the result:</p>
+  <div class="code"><span class="label"><a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/modules/ml-platform/tests/ml_platform.tftest.hcl">modules/ml-platform/tests/ml_platform.tftest.hcl</a></span><pre data-lang="hcl">run "rejects_oversized_gpu_pool" {
+  command = plan
+
+  variables {
+    teams = {
+      recs = { cost_center = "cc-1001", gpu = { instance_type = "g5.2xlarge", max_nodes = 20 } }
+    }
+  }
+
+  expect_failures = [var.teams]   # the validation rule MUST reject this
+}</pre></div>
+  <h3>End-to-end tests on an AWS emulator</h3>
+  <p><a href="https://github.com/floci-io/floci">Floci</a> is a free program that imitates AWS on your machine. The e2e script deploys the real, unchanged project to it, then checks things like "is the bucket really encrypted?" through the same API calls you'd make against AWS.</p>
+  <div class="grid three">
+    <div class="card"><div class="stat">29</div><div class="stat-label">terraform tests (mocked)</div></div>
+    <div class="card"><div class="stat">23</div><div class="stat-label">policy unit tests</div></div>
+    <div class="card"><div class="stat">21</div><div class="stat-label">end-to-end checks, 104 resources</div></div>
+  </div>
+  <div class="callout repo">No emulator-specific code exists in the Terraform. You point the tools at the emulator with environment variables (<a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/scripts/floci-env.sh"><code>scripts/floci-env.sh</code></a>), so the exact code that's tested is the code that deploys to real AWS.</div>
+</section>
+
+<!-- ───────────────────────────── 13. CICD ───────────────────────────── -->
+<section id="cicd">
+  <h2><span class="num">13</span>CI/CD: how a change reaches production</h2>
+  <p><b>CI/CD</b> (continuous integration / delivery) means robots run the checks and the deployments. Here it's done with GitHub Actions:</p>
+  <div class="flow">
+    <div class="node"><b>Change request</b><small>by a human or an AI</small></div><div class="arrow">→</div>
+    <div class="node"><b>All checks</b><small>format, lint, scan, tests, e2e</small></div><div class="arrow">→</div>
+    <div class="node"><b>Plan + policy</b><small>read-only login, posted as a comment</small></div><div class="arrow">→</div>
+    <div class="node"><b>Review & merge</b></div>
+  </div>
+  <div class="flow">
+    <div class="node"><b>Apply dev</b></div><div class="arrow">→</div>
+    <div class="node"><b>Approve → apply staging</b></div><div class="arrow">→</div>
+    <div class="node"><b>Approve → apply prod</b></div>
+  </div>
+  <p>The important design: the <b>plan</b> step logs in with a <b>read-only</b> role, so anyone (including an AI coding assistant) can propose changes and see their effect, but nobody can apply without a merge <i>and</i> an approval. That rule is enforced by AWS itself, not just by the pipeline file.</p>
+  <div class="callout repo">Every pipeline step runs a <code>make</code> command (<a href="https://github.com/coderRaj07/ml-agent-platform-terraform/blob/main/Makefile">Makefile</a>), the same one you run locally. If the pipeline fails, you can reproduce it on your machine with the identical command.</div>
+</section>
+
+<!-- ───────────────────────────── 14. TRY IT ───────────────────────────── -->
+<section id="tryit">
+  <h2><span class="num">14</span>Try it yourself (free, about 15 minutes)</h2>
+  <p>You need <b>Terraform</b> (1.10 or newer), <b>Docker</b> and the <b>AWS CLI</b>. On a Mac with Homebrew:</p>
+  <div class="code"><span class="label">install the tools</span><pre data-lang="bash">brew install hashicorp/tap/terraform awscli   # plus Docker Desktop</pre></div>
+  <ol class="steps">
+    <li><b>Get the code and run every offline check</b>
+      <div class="code"><span class="label">terminal</span><pre data-lang="bash">git clone https://github.com/coderRaj07/ml-agent-platform-terraform
+cd ml-agent-platform-terraform
+make check        # format, validate, lint, security scan, all unit tests</pre></div></li>
+    <li><b>Start the fake AWS and point your tools at it</b>
+      <div class="code"><span class="label">terminal</span><pre data-lang="bash">make up                          # starts Floci on localhost:4566
+source scripts/floci-env.sh      # every aws/terraform command now talks to Floci</pre></div></li>
+    <li><b>Create the state bucket, then the shared security pieces</b>
+      <div class="code"><span class="label">terminal</span><pre data-lang="bash">make bootstrap                   # type "yes" when asked
+make init STACK=global
+make plan STACK=global           # read the plan!
+make apply STACK=global</pre></div></li>
+    <li><b>Deploy the dev environment, with the policy check</b>
+      <div class="code"><span class="label">terminal</span><pre data-lang="bash">make init STACK=dev
+make policy STACK=dev            # plan + run the guardrail rules on it
+make apply STACK=dev</pre></div></li>
+    <li><b>Look at what you built</b>
+      <div class="code"><span class="label">terminal</span><pre data-lang="bash">aws s3 ls                                                   # your buckets
+aws s3api get-bucket-encryption --bucket mlp-dev-datasets-000000000000
+aws iam get-role --role-name mlp-dev-search-training --query Role.PermissionsBoundary
+terraform -chdir=live/dev state list                        # what Terraform remembers</pre></div></li>
+    <li><b>Experiment.</b> Add a team to <code>live/dev/terraform.tfvars</code> and run <code>make policy STACK=dev</code>. Then try setting a team's <code>max_nodes = 20</code> and watch validation stop you.</li>
+    <li><b>Or run the whole automated test</b>, then clean up:
+      <div class="code"><span class="label">terminal</span><pre data-lang="bash">make e2e          # deploys everything, runs 21 checks, tears dev down
+make down         # stop the emulator (everything in it disappears)</pre></div></li>
+  </ol>
+</section>
+
+<!-- ───────────────────────────── 15. QUIZ ───────────────────────────── -->
+<section id="quiz">
+  <h2><span class="num">15</span>Check your understanding</h2>
+  <p>Eight questions. Click an answer to see whether it's right, and why.</p>
+  <div class="widget" id="quizBox"></div>
+  <div class="result ok" id="quizScore" style="display:none"></div>
+</section>
+
+<!-- ───────────────────────────── 16. GLOSSARY ───────────────────────────── -->
+<section id="glossary">
+  <h2><span class="num">16</span>Glossary</h2>
+  <input type="text" id="glossFilter" placeholder="Filter terms… (e.g. state, module, KMS)" autocomplete="off">
+  <dl class="gloss" id="gloss"></dl>
+  <h3>Where to go next</h3>
+  <ul>
+    <li>Read the project <a href="https://github.com/coderRaj07/ml-agent-platform-terraform#readme">README</a> for the full architecture and requirements.</li>
+    <li>Read the <a href="https://github.com/coderRaj07/ml-agent-platform-terraform/tree/main/docs/adr">design decisions (ADRs)</a>: each explains a choice and its downsides.</li>
+    <li>Read the <a href="https://github.com/coderRaj07/ml-agent-platform-terraform/tree/main/docs/runbooks">runbooks</a> to see how operators handle incidents.</li>
+    <li>The official <a href="https://developer.hashicorp.com/terraform/tutorials">Terraform tutorials</a> cover every command in more depth.</li>
+  </ul>
+</section>
+
+</main>
+</div>
+
+<footer>Learn Terraform from a Real Platform · <a href="https://github.com/coderRaj07/ml-agent-platform-terraform">coderRaj07/ml-agent-platform-terraform</a> · MIT licensed</footer>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+  /* ── Theme ─────────────────────────────────────────────── */
+  const root = document.documentElement;
+  try { const t = localStorage.getItem("tf-guide-theme"); if (t) root.dataset.theme = t; } catch (e) {}
+  $("#themeBtn").addEventListener("click", () => {
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("tf-guide-theme", root.dataset.theme); } catch (e) {}
+  });
+
+  /* ── Mobile menu + scrollspy + progress ───────────────── */
+  const toc = $("#toc");
+  $("#menuBtn").addEventListener("click", () => toc.classList.toggle("open"));
+  $$("#toc a").forEach(a => a.addEventListener("click", () => toc.classList.remove("open")));
+  const links = $$("#toc a");
+  const sections = links.map(a => $(a.getAttribute("href")));
+  const onScroll = () => {
+    const y = scrollY + 120;
+    let idx = 0;
+    sections.forEach((s, i) => { if (s && s.offsetTop <= y) idx = i; });
+    links.forEach((a, i) => a.classList.toggle("active", i === idx));
+    const h = document.documentElement.scrollHeight - innerHeight;
+    $("#progress").style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
+  };
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
+  /* ── Syntax highlighting + copy buttons ───────────────── */
+  const KW = {
+    hcl: /\b(resource|data|variable|output|module|provider|terraform|locals|for_each|count|source|backend|statement|condition|validation|dynamic|content|lifecycle|default_tags|run|variables|mock_provider|expect_failures|command|true|false|null|each|var|local)\b/,
+    rego: /\b(package|import|deny|warn|contains|if|some|in|not|default)\b/,
+    bash: /^\b$/
+  };
+  function highlight(text, lang) {
+    const kw = KW[lang] || KW.hcl;
+    const re = new RegExp([
+      "(#[^\\n]*)",                                  // comment
+      '("(?:[^"\\\\]|\\\\.)*")',                     // string
+      "(\\b\\d+(?:\\.\\d+)?\\b)",                    // number
+      "(" + kw.source + ")"                          // keyword
+    ].join("|"), "g");
+    let out = "", last = 0, m;
+    while ((m = re.exec(text))) {
+      out += esc(text.slice(last, m.index));
+      const cls = m[1] ? "tk-c" : m[2] ? "tk-s" : m[3] ? "tk-n" : "tk-k";
+      out += '<span class="' + cls + '">' + esc(m[0]) + "</span>";
+      last = re.lastIndex;
+      if (m[0].length === 0) re.lastIndex++;
+    }
+    return out + esc(text.slice(last));
+  }
+  function decorate(pre) {
+    const lang = pre.dataset.lang || "hcl";
+    pre.innerHTML = highlight(pre.textContent, lang);
+    if (pre.parentElement.querySelector(".copy")) return;
+    const b = document.createElement("button");
+    b.className = "btn copy"; b.textContent = "Copy";
+    b.addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(pre.textContent); b.textContent = "Copied"; }
+      catch (e) { b.textContent = "Select & copy"; }
+      setTimeout(() => (b.textContent = "Copy"), 1400);
+    });
+    pre.parentElement.appendChild(b);
+  }
+  $$("pre[data-lang]").forEach(decorate);
+
+  /* ── Workflow playground ──────────────────────────────── */
+  const WF = {
+    init: { out: [
+      ["p", "$ terraform init -backend-config=../backend.hcl"],
+      ["", "Initializing the backend..."],
+      ["", "Initializing modules..."],
+      ["", "Initializing provider plugins..."],
+      ["", "- Installing hashicorp/aws v6.x..."],
+      ["add", "Terraform has been successfully initialized!"]],
+      note: "init downloaded the AWS provider plugin and connected to the shared state in S3. You run it once per folder (and again when providers or modules change)." },
+    plan: { needs: "init", out: [
+      ["p", "$ terraform plan"],
+      ["", "Terraform will perform the following actions:"],
+      ["add", "  # module.platform.module.kms.aws_kms_key.this will be created"],
+      ["add", '  + resource "aws_kms_key" "this" {'],
+      ["add", "      + enable_key_rotation = true"],
+      ["add", "    }"],
+      ["add", '  # module.platform.module.ml.aws_iam_role.training["search"] will be created'],
+      ["dim", "  … 29 more …"],
+      ["", "Plan: 31 to add, 0 to change, 0 to destroy."]],
+      note: "Nothing was created yet: plan is a dry run. Every + is something that would be created." },
+    apply: { needs: "plan", out: [
+      ["p", "$ terraform apply"],
+      ["", "Do you want to perform these actions? Enter a value: yes"],
+      ["", "module.platform.module.kms.aws_kms_key.this: Creating..."],
+      ["", "module.platform.module.kms.aws_kms_key.this: Creation complete after 1s"],
+      ["dim", "  … Terraform creates independent resources in parallel …"],
+      ["add", "Apply complete! Resources: 31 added, 0 changed, 0 destroyed."],
+      ["", 'datasets_bucket = "mlp-dev-datasets-000000000000"']],
+      note: "Real resources now exist, and Terraform recorded each one in the state file." },
+    plan2: { needs: "apply", out: [
+      ["p", "$ terraform plan"],
+      ["add", "No changes. Your infrastructure matches the configuration."]],
+      note: "This is idempotency: running again changes nothing, because code, state and reality already match." },
+    destroy: { needs: "apply", out: [
+      ["p", "$ terraform destroy"],
+      ["del", "  # module.platform.module.ml.module.datasets.aws_s3_bucket.this will be destroyed"],
+      ["dim", "  … 30 more …"],
+      ["", "Do you really want to destroy all resources? Enter a value: yes"],
+      ["del", "Destroy complete! Resources: 31 destroyed."]],
+      note: "Fine in dev. In prod, this project's policy rules reject any plan that destroys a data store." }
+  };
+  const done = new Set();
+  $$("#wf [data-cmd]").forEach(btn => btn.addEventListener("click", () => {
+    const step = WF[btn.dataset.cmd];
+    const term = $("#wfTerm"), note = $("#wfNote");
+    if (step.needs && !done.has(step.needs)) {
+      term.innerHTML = '<span class="del">Not yet! Run "terraform ' + (step.needs === "plan" ? "plan" : step.needs) + '" first.</span>';
+      note.style.display = "none";
+      return;
+    }
+    term.innerHTML = step.out.map(([c, t]) => '<span class="' + c + '">' + esc(t) + "</span>").join("\n");
+    note.textContent = step.note; note.style.display = "block";
+    done.add(btn.dataset.cmd);
+    if (btn.dataset.cmd === "destroy") { done.delete("apply"); done.delete("plan2"); }
+  }));
+
+  /* ── Drift playground ─────────────────────────────────── */
+  const D = { code: "ml-platform", state: null, real: null, phase: 0 };
+  const kv = (v, hot) => v === null ? '<span class="dim" style="color:var(--muted)">(nothing yet)</span>'
+    : 'cost_center = <span class="' + (hot ? "hot" : "") + '">"' + esc(v) + '"</span>';
+  function renderDrift(msg, cls) {
+    $("#dCode").innerHTML = kv(D.code);
+    $("#dState").innerHTML = kv(D.state);
+    $("#dReal").innerHTML = kv(D.real, D.real !== null && D.real !== D.code);
+    const m = $("#dMsg");
+    if (msg) { m.className = "result " + cls; m.innerHTML = msg; m.style.display = "block"; } else m.style.display = "none";
+  }
+  $$("#drift [data-d]").forEach(b => b.addEventListener("click", () => {
+    const a = b.dataset.d;
+    if (a === "reset") { D.state = D.real = null; D.phase = 0; return renderDrift(); }
+    if (a === "apply") { D.state = D.real = D.code; D.phase = 1; return renderDrift("Created. All three agree.", "ok"); }
+    if (D.phase === 0) return renderDrift("Run step 1 first: nothing exists yet.", "warn");
+    if (a === "console") { D.real = "someone-clicked-in-console"; D.phase = 2; return renderDrift("Someone changed the tag by hand in the AWS website. Terraform doesn't know yet: its state still says the old value.", "warn"); }
+    if (a === "plan") {
+      if (D.real === D.code) return renderDrift("No changes. Your infrastructure matches the configuration.", "ok");
+      return renderDrift('<div class="mono">~ resource "aws_s3_bucket" "this" {\n    ~ tags = {\n        ~ "cost_center" = "someone-clicked-in-console" -> "ml-platform"\n      }\n  }\nPlan: 0 to add, 1 to change, 0 to destroy.</div>Plan read the real bucket, noticed the difference (<b>drift</b>), and proposes putting it back to what the code says.', "warn");
+    }
+    if (a === "fix") { D.real = D.state = D.code; return renderDrift("Reality matches the code again. (If the console change had been correct, you'd update the code instead, so the change becomes permanent and reviewed.)", "ok"); }
+  }));
+  renderDrift();
+
+  /* ── Modules explorer ─────────────────────────────────── */
+  const MODS = {
+    "s3-secure-bucket": "The only way this project creates storage buckets. Always encrypted with a KMS key, all public access blocked, insecure (non-HTTPS) access denied, versioning on, and old uploads cleaned up to save money.",
+    "kms-key": "Creates an encryption key with automatic rotation (the key material is replaced yearly). Optionally lets the logging service use it, but only for this account's logs.",
+    "ml-platform": "Shared datasets and models buckets, plus, per team: a training role that can only reach that team's folders, an optional GPU machine pool (scales to zero, capped size) and an optional model-serving endpoint.",
+    "agent-platform": "Per AI agent: a folder of documents, a safe (secret) for its API keys, an encrypted log group, and a role that may call exactly one AI model and read only its own things.",
+    "platform": "The composition module: assembles kms-key, ml-platform and agent-platform into one complete environment. dev, staging and prod each call only this module.",
+    "workload-boundary": "The permissions boundary: the ceiling every workload role carries. No identity administration, no access to Terraform state, only approved regions.",
+    "github-oidc-ci": "Keyless login for the deployment pipeline. Read-only roles for plans; apply roles that work only from an approved GitHub environment and can only create roles that carry the boundary."
+  };
+  const chips = $("#modChips"), info = $("#modInfo");
+  Object.keys(MODS).forEach((name, i) => {
+    const c = document.createElement("button");
+    c.className = "chip" + (i === 0 ? " on" : ""); c.textContent = name;
+    c.addEventListener("click", () => { $$(".chip", chips).forEach(x => x.classList.remove("on")); c.classList.add("on"); showMod(name); });
+    chips.appendChild(c);
+  });
+  function showMod(name) {
+    info.innerHTML = "<b><code>modules/" + name + "</code></b><p style='margin:.4em 0 .6em'>" + MODS[name] + "</p><a href='https://github.com/coderRaj07/ml-agent-platform-terraform/tree/main/modules/" + name + "'>Open on GitHub →</a>";
+  }
+  showMod("s3-secure-bucket");
+
+  /* ── Onboarding playground ────────────────────────────── */
+  const ACCT = "000000000000";
+  const f = { name: $("#tName"), cc: $("#tCc"), env: $("#tEnv"), gpu: $("#tGpu"), type: $("#tType"), max: $("#tMax") };
+  function onboard() {
+    const name = f.name.value.trim(), cc = f.cc.value.trim(), env = f.env.value, gpu = f.gpu.checked;
+    const type = f.type.value, max = Number(f.max.value);
+    f.type.disabled = f.max.disabled = !gpu;
+    $("#tEnvL").textContent = env;
+    const gpuLine = gpu ? '\n    gpu         = { instance_type = "' + type + '", max_nodes = ' + max + " }" : "";
+    const hcl = "teams = {\n  # ...existing teams...\n  " + (name || "???") + " = {\n    cost_center = \"" + cc + "\"" + gpuLine + "\n  }\n}";
+    const pre = $("#tHcl"); pre.textContent = hcl; pre.innerHTML = highlight(hcl, "hcl");
+
+    const errs = [];
+    if (!/^[a-z][a-z0-9-]{1,20}$/.test(name)) errs.push("Team names must be 2-21 chars: lowercase letters, digits, hyphens, starting with a letter.");
+    if (!cc) errs.push('Attribute "cost_center" is required.');
+    if (gpu && !(max <= 8)) errs.push("A team may not have more than 8 GPU nodes without an approved exception.");
+    if (gpu && /^(p4d|p4de|p5|p5e|p5en)\./.test(type)) errs.push("p4/p5 instance families need an approved exception.");
+
+    const out = $("#tOut");
+    if (errs.length) {
+      out.innerHTML = '<div class="result bad"><b>terraform plan fails before touching anything</b> (layer 1: input validation):<div class="mono" style="margin-top:6px">' +
+        errs.map(e => "Error: Invalid value for variable\n  " + esc(e)).join("\n\n") + "</div></div>";
+      return;
+    }
+    const p = "mlp-" + env, ds = "mlp-" + env + "-datasets-" + ACCT, mo = "mlp-" + env + "-models-" + ACCT;
+    let items = [
+      "<code>aws_iam_role.training[\"" + esc(name) + "\"]</code> named <code>" + p + "-" + esc(name) + "-training</code>, with the permissions boundary attached",
+      "<code>aws_iam_role_policy.training[\"" + esc(name) + "\"]</code>: read <code>s3://" + ds + "/" + esc(name) + "/*</code>, read/write <code>s3://" + mo + "/" + esc(name) + "/*</code>, decrypt with the platform key. <b>Nothing else.</b>",
+      "Tags <code>team = " + esc(name) + "</code>, <code>cost_center = " + esc(cc) + "</code> so the finance team can bill it correctly"
+    ];
+    if (gpu) items.push("<code>aws_eks_node_group.gpu[\"" + esc(name) + "\"]</code> named <code>" + p + "-" + esc(name) + "-gpu</code>: " + type + ", min 0 nodes (scales to zero), max " + max + ", Spot pricing. <i>Created only where <code>enable_gpu_training = true</code>.</i>");
+    out.innerHTML = '<div class="result ok"><b>Plan: 2 to add' + (gpu ? " (plus the GPU pool wherever enable_gpu_training = true)" : "") + '.</b> What your one entry creates:<ul class="res-list">' +
+      items.map(i => "<li>" + i + "</li>").join("") + '</ul></div><div class="result warn">Policy check: <b>WARN</b> IAM change — reviewer, read this one carefully. (Warnings don\'t block; they draw the reviewer\'s eye.)</div>';
+  }
+  Object.values(f).forEach(el => el.addEventListener("input", onboard));
+  onboard();
+
+  /* ── Policy playground ────────────────────────────────── */
+  const POL = [
+    { t: "Add a team normally", cls: "warn", head: "PASS, with 1 warning",
+      msg: "WARN - module.platform.module.ml.aws_iam_role_policy.training[\"fraud\"]: IAM change — reviewer, read this one carefully\n\n15 tests, 14 passed, 1 warning, 0 failures",
+      why: "Nothing broke a rule. The warning makes sure a human looks closely at permission changes." },
+    { t: "Make a bucket public", cls: "bad", head: "FAIL: blocked by layer 4 (policy)",
+      msg: "FAIL - module.platform.module.ml.module.datasets.aws_s3_bucket_public_access_block.this: block_public_acls must be true — no public buckets",
+      why: "The rule checks the plan's actual values, so it doesn't matter how the change was written." },
+    { t: "Forget the cost_center tag", cls: "bad", head: "FAIL: blocked by layer 4 (policy)",
+      msg: "FAIL - aws_s3_bucket.this: missing required tag \"cost_center\"",
+      why: "Untagged resources can't be charged back to a team, so they're not allowed at all." },
+    { t: "Give a role s3:* (all storage actions)", cls: "bad", head: "FAIL: blocked by layer 4 (policy)",
+      msg: "FAIL - aws_iam_role_policy.training: inline policy grants wildcard action \"s3:*\"",
+      why: "Wildcards grant far more than a job needs. And even if one slipped through, the boundary (layer 7) would still cap it." },
+    { t: "Create a role without the boundary", cls: "bad", head: "FAIL: blocked by layer 4 (policy)",
+      msg: "FAIL - aws_iam_role.analytics: workload roles must have the permissions boundary attached",
+      why: "Every workload role must carry the ceiling. Inside AWS, the pipeline isn't even allowed to create such a role." },
+    { t: "Request a p5 GPU pool", cls: "bad", head: "FAIL: blocked by layer 1 (input validation)",
+      msg: "Error: Invalid value for variable\n  p4/p5 instance families need an approved exception.",
+      why: "Caught before any plan exists. The policy pack has the same rule again (defense in depth)." },
+    { t: "Destroy production", cls: "bad", head: "FAIL: 6 production data stores protected",
+      msg: "FAIL - module.platform.module.kms.aws_kms_key.this: plan destroys a production data store — use docs/runbooks/break-glass.md\nFAIL - module.platform.module.ml.module.datasets.aws_s3_bucket.this: plan destroys a production data store …\n… 4 more\n\n15 tests, 9 passed, 0 warnings, 6 failures",
+      why: "Real output from this project's end-to-end test. Destroying prod data needs a deliberate, two-person break-glass process, never a merged change request." }
+  ];
+  const pc = $("#polChips"), po = $("#polOut");
+  POL.forEach((s, i) => {
+    const c = document.createElement("button");
+    c.className = "chip"; c.textContent = s.t;
+    c.addEventListener("click", () => {
+      $$(".chip", pc).forEach(x => x.classList.remove("on")); c.classList.add("on");
+      po.innerHTML = '<div class="result ' + s.cls + '"><b>' + s.head + '</b><div class="mono" style="margin:6px 0">' + esc(s.msg) + "</div>" + s.why + "</div>";
+    });
+    pc.appendChild(c);
+  });
+  po.innerHTML = '<div class="result" style="background:var(--surface-2)">Pick a change above.</div>';
+
+  /* ── Quiz ─────────────────────────────────────────────── */
+  const QUIZ = [
+    { q: "What does terraform plan do?", o: ["Creates the resources", "Shows what would change, without changing anything", "Deletes old resources", "Downloads providers"], a: 1,
+      w: "plan is a dry run. Only apply changes things, and init downloads providers." },
+    { q: "Why does this project keep state in an S3 bucket instead of on a laptop?", o: ["It's faster", "So the team and the pipeline share it, encrypted, versioned and locked", "Terraform requires it", "To save disk space"], a: 1,
+      w: "Shared, encrypted, versioned and locked: the four things a laptop file can't give you." },
+    { q: "You remove the middle item from a list used with count. What happens?", o: ["Only that item is removed", "Items after it shift index, so Terraform recreates them", "Terraform refuses", "Nothing"], a: 1,
+      w: "That's why the project uses for_each, which identifies items by name, not position." },
+    { q: "What is a module?", o: ["A cloud service", "A folder of .tf files with inputs and outputs that you can reuse", "A Terraform plugin for AWS", "A test file"], a: 1,
+      w: "A plugin for AWS is a provider. A module is reusable Terraform code, like a function." },
+    { q: "Where are secret values (API keys) stored in this project?", o: ["In terraform.tfvars", "In the state file", "Set directly in Secrets Manager, outside Terraform", "In the module code"], a: 2,
+      w: "Terraform creates only the empty secret, so the value never lands in code or state. The e2e test proves it." },
+    { q: "What stops the deployment pipeline from creating an all-powerful role?", o: ["Code review only", "It may only create roles that carry the permissions boundary", "Roles can't be created by pipelines", "The plan step"], a: 1,
+      w: "IAM itself enforces it with a condition on iam:CreateRole." },
+    { q: "A change would delete a production bucket. Which layer stops it?", o: ["Input validation", "trivy", "Policy on the plan", "terraform fmt"], a: 2,
+      w: "Only the plan knows the change deletes something. Code scanners can't see that." },
+    { q: "terraform plan -detailed-exitcode returns 2. What does it mean?", o: ["An error occurred", "No changes", "There are changes, e.g. drift", "Two resources failed"], a: 2,
+      w: "0 = no changes, 1 = error, 2 = changes pending. The nightly drift job relies on this." }
+  ];
+  const qb = $("#quizBox"); let score = 0, answered = 0;
+  QUIZ.forEach((item, qi) => {
+    const d = document.createElement("div"); d.className = "quiz-q";
+    d.innerHTML = "<b>" + (qi + 1) + ". " + esc(item.q) + "</b><div class='opts'></div><div class='why'></div>";
+    item.o.forEach((opt, oi) => {
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = opt;
+      b.addEventListener("click", () => {
+        if (d.dataset.done) return; d.dataset.done = "1"; answered++;
+        const right = oi === item.a; if (right) score++;
+        b.classList.add(right ? "right" : "wrong");
+        $$("button", d)[item.a].classList.add("right");
+        const why = $(".why", d); why.textContent = (right ? "Correct. " : "Not quite. ") + item.w; why.style.display = "block";
+        if (answered === QUIZ.length) {
+          const s = $("#quizScore"); s.style.display = "block";
+          s.innerHTML = "<b>You scored " + score + " / " + QUIZ.length + ".</b> " + (score >= 6 ? "You understand the core of Terraform. Go run it for real in chapter 14." : "Re-read the chapters behind the ones you missed, then try again (reload the page).");
+        }
+      });
+      $(".opts", d).appendChild(b);
+    });
+    qb.appendChild(d);
+  });
+
+  /* ── Glossary ─────────────────────────────────────────── */
+  const G = [
+    ["Infrastructure as Code (IaC)", "Describing servers, storage and permissions in code files instead of creating them by hand."],
+    ["Terraform", "An IaC tool: reads .tf files and makes the cloud match them."],
+    ["HCL", "HashiCorp Configuration Language, the block-based language of .tf files."],
+    ["Provider", "Plugin that lets Terraform talk to a platform's API (here: AWS)."],
+    ["Resource", "One thing Terraform creates and manages, e.g. a bucket or a role."],
+    ["Data source", "A read-only lookup of something that already exists."],
+    ["Variable", "An input to Terraform code; values often come from terraform.tfvars."],
+    ["Output", "A value Terraform hands back after apply, usable by people or other code."],
+    ["Module", "A reusable folder of Terraform code with inputs and outputs."],
+    ["State", "Terraform's record of which real objects belong to which blocks in your code."],
+    ["Backend", "Where state is stored. Here: an S3 bucket."],
+    ["Lock", "Prevents two applies from running on the same state at the same time."],
+    ["Plan", "A preview of the changes apply would make."],
+    ["Apply", "Executes the changes and updates state."],
+    ["Drift", "Differences between real infrastructure and the code, usually from manual changes."],
+    ["Idempotent", "Running it again changes nothing if nothing changed."],
+    ["for_each", "Creates one copy of a resource or module per entry in a map or set."],
+    ["count", "Creates N numbered copies; used here only as an on/off switch."],
+    ["S3", "AWS object storage: 'buckets' that hold files."],
+    ["IAM", "AWS Identity and Access Management: who can do what."],
+    ["IAM role", "An identity with permissions, assumed by a program or a service."],
+    ["Permissions boundary", "A ceiling on what a role can ever do, whatever policies are attached."],
+    ["KMS", "AWS Key Management Service: encryption keys that never leave AWS."],
+    ["Secrets Manager", "AWS service that stores secrets such as API keys, encrypted."],
+    ["OIDC", "OpenID Connect; lets GitHub Actions get short-lived AWS credentials without stored keys."],
+    ["Policy as code", "Rules (here in Rego, run by OPA/Conftest) checked automatically against every plan."],
+    ["CI/CD", "Continuous integration and delivery: automated checks and deployments."],
+    ["Floci", "A free, local emulator of AWS used for testing."],
+    ["tfvars", "A file of variable values, e.g. live/dev/terraform.tfvars."],
+    ["ADR", "Architecture Decision Record: a short document explaining a design choice."]
+  ];
+  const gl = $("#gloss");
+  function renderGloss(filter) {
+    const q = (filter || "").toLowerCase();
+    gl.innerHTML = G.filter(([t, d]) => !q || t.toLowerCase().includes(q) || d.toLowerCase().includes(q))
+      .map(([t, d]) => "<div><dt>" + esc(t) + "</dt><dd>" + esc(d) + "</dd></div>").join("") || "<div><dd>No matching terms.</dd></div>";
+  }
+  $("#glossFilter").addEventListener("input", e => renderGloss(e.target.value));
+  renderGloss();
+})();
+</script>
+</body>
+</html>
