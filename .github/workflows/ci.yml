@@ -1,0 +1,66 @@
+# Pull-request quality gates. No cloud credentials: everything here runs
+# offline or against the Floci emulator. Each step is a Makefile target, so a
+# developer reproduces any failure locally with the same command.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TF_VERSION: 1.17.3
+
+jobs:
+  static:
+    name: fmt · validate · tflint · trivy · docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - run: make fmt-check
+      - run: make validate
+      - run: make lint
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # tflint plugin download rate limit
+      - run: make sec
+      - run: make docs-check
+
+  unit:
+    name: terraform test · policy tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - run: make test
+      - run: make policy-test
+
+  e2e:
+    name: end-to-end on Floci
+    runs-on: ubuntu-latest
+    needs: [static, unit]
+    services:
+      floci:
+        image: floci/floci:2.5.0
+        ports:
+          - 4566:4566
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - run: make e2e

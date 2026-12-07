@@ -1,0 +1,70 @@
+# Nightly drift detection: plan every environment with the read-only role.
+# `terraform plan -detailed-exitcode` exits 2 when reality differs from code
+# (someone changed something in the console). One issue per environment is
+# opened or updated; it is closed automatically when drift disappears.
+name: drift
+
+on:
+  schedule:
+    - cron: "0 6 * * *" # 06:00 UTC daily
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+  issues: write
+
+jobs:
+  detect:
+    name: drift (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        stack: [dev, staging, prod]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars[format('TF_PLAN_ROLE_ARN_{0}', matrix.stack)] }}
+          aws-region: us-east-1
+
+      - run: make init STACK=${{ matrix.stack }}
+
+      - name: Plan
+        id: plan
+        run: |
+          set +e
+          terraform -chdir=live/${{ matrix.stack }} plan -detailed-exitcode -no-color -lock=false > plan.txt 2>&1
+          code=$?
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          [[ $code == 1 ]] && { cat plan.txt; exit 1; }
+          exit 0
+
+      - name: Open, update or close the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STACK: ${{ matrix.stack }}
+          CODE: ${{ steps.plan.outputs.exitcode }}
+        run: |
+          title="Drift detected: ${STACK}"
+          existing=$(gh issue list --label drift --state open --search "in:title \"${title}\"" --json number --jq '.[0].number')
+          if [[ "$CODE" == "2" ]]; then
+            {
+              echo "Nightly plan found changes made outside Terraform in \`${STACK}\`."
+              echo "Follow the [drift runbook](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/blob/main/docs/runbooks/drift.md)."
+              echo; echo '```'; grep -E '^\s+[#~+-]' plan.txt | head -200; echo '```'
+            } > body.md
+            if [[ -n "$existing" ]]; then
+              gh issue comment "$existing" --body-file body.md
+            else
+              gh issue create --title "$title" --label drift --body-file body.md
+            fi
+          elif [[ -n "$existing" ]]; then
+            gh issue close "$existing" --comment "No drift on $(date -u +%F). Closing."
+          fi

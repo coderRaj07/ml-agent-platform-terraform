@@ -1,0 +1,7 @@
+# Local AWS emulator for development and the e2e test suite.
+# Floci: free, open source, no account or auth token. https://github.com/floci-io/floci
+services:
+  floci:
+    image: floci/floci:2.5.0
+    ports:
+      - "127.0.0.1:4566:4566"

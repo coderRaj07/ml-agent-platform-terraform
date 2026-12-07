@@ -1,0 +1,23 @@
+# pip install pre-commit && pre-commit install
+# Fast checks on every commit; the full gate is `make check`.
+repos:
+  - repo: local
+    hooks:
+      - id: terraform-fmt
+        name: terraform fmt
+        entry: terraform fmt -recursive
+        language: system
+        pass_filenames: false
+        files: \.(tf|tfvars|tftest\.hcl)$
+      - id: terraform-docs
+        name: module docs up to date
+        entry: make docs
+        language: system
+        pass_filenames: false
+        files: ^modules/.*\.tf$
+      - id: policy-test
+        name: policy unit tests
+        entry: make policy-test
+        language: system
+        pass_filenames: false
+        files: ^policy/
