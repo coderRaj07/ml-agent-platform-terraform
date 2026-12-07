@@ -17,6 +17,8 @@ permissions:
 jobs:
   detect:
     name: drift (${{ matrix.stack }})
+    # Skipped (not failed) until AWS is set up: set repo variable DEPLOY_ENABLED=true
+    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

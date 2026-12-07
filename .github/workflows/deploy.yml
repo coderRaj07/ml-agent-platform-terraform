@@ -30,7 +30,8 @@ env:
 
 jobs:
   plan:
-    if: github.event_name == 'pull_request'
+    # Skipped (not failed) until AWS is set up: set repo variable DEPLOY_ENABLED=true
+    if: github.event_name == 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     name: plan (${{ matrix.stack }})
     runs-on: ubuntu-latest
     strategy:
@@ -85,7 +86,7 @@ jobs:
             }
 
   apply-dev:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && vars.DEPLOY_ENABLED == 'true'
     uses: ./.github/workflows/_apply.yml
     with:
       stack: dev
