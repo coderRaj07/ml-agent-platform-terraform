@@ -1,0 +1,40 @@
+# Reusable apply job. The `environment` is what makes it safe:
+#   - the job waits for the Environment's required reviewers (staging, prod)
+#   - only a job in that Environment can assume <prefix>-<env>-tf-apply
+#     (the role's OIDC trust policy pins `sub` to environment:<env>)
+name: apply (reusable)
+
+on:
+  workflow_call:
+    inputs:
+      stack:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  apply:
+    name: apply (${{ inputs.stack }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.stack }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }} # Environment-scoped variable
+          aws-region: us-east-1
+
+      - run: make init STACK=${{ inputs.stack }}
+
+      # Re-plan and re-check policy on the merged code before applying it.
+      - run: make policy STACK=${{ inputs.stack }}
+
+      - run: make apply STACK=${{ inputs.stack }}

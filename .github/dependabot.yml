@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: terraform
+    directories: ["/live/bootstrap", "/live/global", "/live/dev", "/live/staging", "/live/prod"]
+    schedule:
+      interval: weekly
+    groups:
+      aws-provider:
+        patterns: ["hashicorp/aws"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: monthly

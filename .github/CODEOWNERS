@@ -1,0 +1,10 @@
+# Every change needs a platform owner's review.
+*                       @coderRaj07
+
+# Changes to what CI may do, or to the guardrails themselves, need extra eyes.
+/live/global/           @coderRaj07
+/live/bootstrap/        @coderRaj07
+/modules/github-oidc-ci/ @coderRaj07
+/modules/workload-boundary/ @coderRaj07
+/policy/                @coderRaj07
+/.github/workflows/     @coderRaj07
