@@ -27,7 +27,7 @@ jobs:
           terraform_version: 1.17.3
           terraform_wrapper: false
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.TF_APPLY_ROLE_ARN }} # Environment-scoped variable
           aws-region: us-east-1

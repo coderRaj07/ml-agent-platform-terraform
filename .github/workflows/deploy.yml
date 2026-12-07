@@ -44,7 +44,7 @@ jobs:
           terraform_version: ${{ env.TF_VERSION }}
           terraform_wrapper: false
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars[format('TF_PLAN_ROLE_ARN_{0}', matrix.stack)] }}
           aws-region: ${{ env.AWS_REGION }}
