@@ -1,11 +1,14 @@
 # Guardrailed ML & AI-Agent Platform on AWS (Terraform)
 
+[![Interactive guide](https://img.shields.io/badge/%F0%9F%93%98_Learn_Terraform-interactive_guide-4f46e5?style=for-the-badge)](https://coderraj07.github.io/ml-agent-platform-terraform/)
+[![CI](https://github.com/coderRaj07/ml-agent-platform-terraform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/coderRaj07/ml-agent-platform-terraform/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 Self-service infrastructure for ML teams and production AI agents. Teams onboard **by pull request**.
 Every change passes **seven layers of automated guardrails**, so it is safe to accept infrastructure PRs
 from anyone, including AI coding agents.
 
-> **New to Terraform?** Start with the interactive guide, which teaches Terraform from zero using this project:
-> **https://coderraj07.github.io/ml-agent-platform-terraform/**
+> **New to Terraform?** Start with the **[interactive guide](https://coderraj07.github.io/ml-agent-platform-terraform/)**. It teaches Terraform from zero using this project: 16 short chapters, playgrounds and a quiz.
 
 ```
 make up && make e2e      # deploy the whole platform to a local AWS emulator and verify it — free, no AWS account
